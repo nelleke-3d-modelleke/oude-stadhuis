@@ -58,16 +58,8 @@ def mat(k):
     elif k=='gras':
         c=q.meng(q.rek(q.ruis(.5,8),.35,.65,0,1),rgba(k),(*lin([.29,.36,.13]),1)); q.zet(b.inputs['Base Color'],q.hsv(c,.5,1.,q.rek(q.ruis(60,3,.8),.3,.7,.6,1.35))); q.bult(q.ruis(90,3,.8),1.,.03)
     elif k=='water': b.inputs['Specular IOR Level'].default_value=.8; q.bult(q.ruis(3.,4),.12,.02)
-    elif k in('gevelb','gevelr'):                                                                             # buurpanden: tint per pand
-        oi=q.n('ShaderNodeAttribute',attribute_name='pand').outputs[2]; muur=q.hsv(rgba(k),q.rek(oi,0,1,.488,.525),q.rek(q.n('ShaderNodeMath',{0:q.maal(oi,37.7)},operation='FRACT').outputs[0],0,1,.15,1.2),q.maal(vlek,q.rek(q.n('ShaderNodeMath',{0:q.maal(oi,91.3)},operation='FRACT').outputs[0],0,1,.6,1.35)))
-        if k=='gevelr':                          # baksteen: het pand ten noorden van de binnenplaats
-            sp_=q.n('ShaderNodeSeparateXYZ',{0:q.pos.outputs['Position']}); bv=q.n('ShaderNodeCombineXYZ',{0:q.plus(sp_.outputs[0],sp_.outputs[1]),1:sp_.outputs[2],2:0.}).outputs[0]; tb=q.n('ShaderNodeTexBrick',{'Vector':bv,'Color1':(*lin([.44,.29,.22]),1),'Color2':(*lin([.33,.21,.165]),1),'Mortar':(*lin([.45,.41,.36]),1),'Scale':1.,'Mortar Size':.005,'Brick Width':.22,'Row Height':.068}); muur=q.hsv(tb.outputs[0],.5,1.,vlek)
-        W=lambda op,x,y=0.: q.n('ShaderNodeMath',{0:x,1:y},operation=op).outputs[0]; tv=q.n('ShaderNodeVectorMath',{0:q.pos.outputs['Normal'],1:(0,0,1)},operation='CROSS_PRODUCT').outputs[0]; u=q.n('ShaderNodeVectorMath',{0:q.pos.outputs['Position'],1:tv},operation='DOT_PRODUCT').outputs[1]
-        fu=W('ABSOLUTE',W('SUBTRACT',W('FRACT',W('ADD',W('DIVIDE',u,2.35),W('MULTIPLY',oi,9.7))),.5)); fz=W('ABSOLUTE',W('SUBTRACT',W('FRACT',W('DIVIDE',W('ADD',z,W('MULTIPLY',oi,.8)),3.15)),.56)); laag=W('LESS_THAN',z,9.2)
-        ruit=W('MULTIPLY',W('MULTIPLY',W('LESS_THAN',fu,.20),W('LESS_THAN',fz,.255)),laag); koz=W('MULTIPLY',W('MULTIPLY',W('LESS_THAN',fu,.232),W('LESS_THAN',fz,.28)),laag); stijl=W('ADD',W('LESS_THAN',fu,.012),W('LESS_THAN',W('ABSOLUTE',W('SUBTRACT',fz,.10)),.010)); glas=W('MULTIPLY',ruit,W('LESS_THAN',stijl,.5))
-        q.zet(b.inputs['Base Color'],q.meng(glas,q.meng(koz,muur,(*lin([.86,.85,.80]),1)),(*lin([.12,.14,.15]),1))); q.zet(b.inputs['Roughness'],q.rek(glas,0,1,.85,.08))
-    elif k in('dakrood','dakplat'):
-        oi=q.n('ShaderNodeAttribute',attribute_name='pand').outputs[2]; q.zet(b.inputs['Base Color'],q.hsv(rgba(k),.5,q.rek(q.n('ShaderNodeMath',{0:q.maal(oi,13.7)},operation='FRACT').outputs[0],0,1,.35,1.1),q.maal(vlek,q.rek(oi,0,1,.7,1.15)))); w=q.n('ShaderNodeTexWave',{'Vector':q.pos.outputs['Position'],'Scale':1.2},bands_direction='Z'); q.bult(w.outputs[1],.5,.05)
+    elif k in('gevelb','gevelr','dakrood','dakplat'):                                                          # buurpanden: anonieme grijze blokken, tint per pand
+        oi=q.n('ShaderNodeAttribute',attribute_name='pand').outputs[2]; g_=.21 if k[0]=='g' else .155; q.zet(b.inputs['Base Color'],q.hsv((g_,g_,g_*.985,1),.5,1.,q.rek(oi,0,1,.88,1.12))); b.inputs['Roughness'].default_value=.95
     elif k.startswith('blad') or k in('steel','lavendel'):
         q.zet(b.inputs['Base Color'],q.hsv(rgba(k),q.rek(isl,0,1,.48,.52),1.,q.rek(isl,0,1,.6,1.4))); b.inputs['Roughness'].default_value=.55; b.inputs['Transmission Weight'].default_value=.0; b.inputs['Subsurface Weight'].default_value=.0
     elif k in('gevelw','gevelc','zandsteen','lijst','voeg','bruin','grijssteen','beeldsteen','koper','bronsgroen','tuinsteen','bakvoeg','hardsteen','zuilsteen','steendonker','pleister','zink','lood','loodwit','rbakmuur'):
@@ -113,33 +105,6 @@ if not A.kaal:
     B=np.load(R+'/scripts/lokaal/buurt.npz'); t,kk,ii=B['t'],B['k'],B['i']; tint=rng.random(int(ii.max())+1); kk=np.where((kk==0)&np.isin(ii,[37]),3,kk); t=t.copy(); g=t[...,2]; lo=np.full(int(ii.max())+1,99.); np.minimum.at(lo,ii,g.min(1)); t[...,2]=np.where(g<lo[ii][:,None]+.4,-1.,g)
     for j,k in enumerate(('gevelb','dakrood','dakplat','gevelr')):
         q=t[kk==j]; obj('buurt '+k,q.reshape(-1,3),np.arange(len(q)*3).reshape(-1,3),k,attr=tint[ii[kk==j]])
-    # buurpanden aan de markt: vlakke voorgevels naar de foto RCE 20335241 (alleen aankleding)
-    G={}
-    def pand(A,B,zt,muur,assen,rijen,b,stroken=None,winkel=0,hek=()):
-        A=np.array(A); d=np.array(B)-A; L=np.hypot(*d); d=d/L; n=np.array([d[1],-d[0]])
-        def bx(k,u0,u1,z0,z1,y0,y1):
-            p=[(*(A+d*u+n*y),z) for u in(u0,u1) for y in(y0,y1) for z in(z0,z1)]; v,f=G.setdefault(k,([],[])); o=len(v); v+=p; f+=[[o+i for i in q] for q in((2,6,7,3),(0,1,5,4),(0,2,3,1),(4,5,7,6),(1,3,7,5),(0,4,6,2))]
-        bx(muur,0,L,-.4,zt,-.02,.10)
-        if stroken:
-            z=winkel+.35
-            while z<zt-1: bx(stroken,.0,L,z,z+.48,.09,.115); z+=.78
-        for i,(z0,z1) in enumerate(rijen):
-            for c in assen:
-                u=c*L; h=b/2; bx('wit',u-h-.13,u+h+.13,z0-.1,z1+.17,.09,.15); bx('glas',u-h,u+h,z0,z1,.14,.155); bx('wit',u-.03,u+.03,z0,z1,.15,.185); zk=z0+(z1-z0)*.68; bx('wit',u-h,u+h,zk-.035,zk+.035,.15,.19); bx(muur,u-h-.25,u+h+.25,z1+.17,z1+.29,.1,.24); bx('hardsteen',u-h-.2,u+h+.2,z0-.17,z0-.08,.1,.22)
-                if i in hek:
-                    for k in range(11): bx('ijzer',u-h-.08+k*(b+.16)/10-.008,u-h-.08+k*(b+.16)/10+.008,z0-.05,z0+.72,.26,.275)
-                    bx('ijzer',u-h-.1,u+h+.1,z0+.70,z0+.74,.25,.29); bx('ijzer',u-h-.1,u+h+.1,z0-.06,z0-.03,.25,.29)
-        for z,y,t in((zt-.75,.16,.12),(zt-.28,.42,.14),(zt-.14,.55,.16)): bx(muur if muur!='rbak0' else 'gevelw',0,L,z,z+t,-.02,y)
-        for u in np.arange(.25,L,.9): bx('gevelw',u-.07,u+.07,zt-.62,zt-.28,.1,.36)
-        if winkel:
-            bx('gevelw',0,L,winkel-.45,winkel,.09,.2); bx('zwart',.1,L-.1,winkel-.62,winkel-.5,.1,1.5)
-            for i in range(len(assen)): u=assen[i]*L; h=b*.72; bx('wit',u-h-.1,u+h+.1,.0,winkel-.75,.09,.15); bx('glas',u-h,u+h,.55 if i else .1,winkel-.95,.14,.16); bx('wit',u-.03,u+.03,.1,winkel-.95,.15,.185); bx('wit',u-h,u+h,winkel-1.55,winkel-1.48,.15,.185)
-        else: bx('hardsteen',0,L,-.4,.45,.09,.16)
-    pand((-6.45,-.12),(-.12,.0),14.1,'gevelw',(.12,.37,.62,.87),((.95,2.75),(3.5,5.35),(6.4,9.0),(10.2,12.2)),1.0,hek=(1,2,3))
-    pand((-13.4,-.62),(-6.5,-.12),14.2,'gevelc',(.2,.5,.8),((.6,2.9),(4.2,6.9),(8.9,11.2)),1.15,hek=(1,))
-    pand((25.12,-.02),(31.38,.05),10.0,'gevelw',(.16,.49,.82),((4.45,6.9),(7.75,8.9)),1.1,'rbak1',3.7)
-    pand((31.5,-.1),(43.55,.75),12.4,'gevelw',(.12,.32,.5,.69,.88),((4.8,7.5),(8.6,10.6)),1.15,None,4.0,(0,1))
-    for k,(v,f) in G.items(): obj('buurgevel '+k,np.array(v),np.array(f),k)
     boom('linde',11,4.2,[rot(.3,.9,29,37),rot(2.,.8,31,30)])
     v,f=blaadjes([(bx+rng.uniform(-.75,.75),by+rng.uniform(-.75,.75),.62,.2) for bx,by in((-3.6,-4.6),(10.2,-4.4),(22.6,-4.6)) for _ in range(26)],9000,.05); obj('bloembak groen',v,f,'blad'); v,f=blaadjes([(bx+rng.uniform(-.7,.7),by+rng.uniform(-.7,.7),.72,.16) for bx,by in((-3.6,-4.6),(10.2,-4.4),(22.6,-4.6)) for _ in range(20)],1500,.04); obj('bloembak bloem',v,f,'roos')
     def lantaarn(x,y):                           # dubbele marktlantaarn

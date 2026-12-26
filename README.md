@@ -41,4 +41,6 @@ Uitgezonderd zijn gegevens van anderen, die hun eigen voorwaarden houden: hoogte
 De foto's in `referentie/` zijn niet opgenomen, omdat de rechten bij de makers liggen. Herkomst en licentie van de Commons-foto's staan in `referentie/commons.json`.
 
 ## Bijwerken
+Hotel De Draak ernaast is een grijs blok met de hoofdvormen uit [ons eigen model](https://nelleke-3d-modelleke.github.io/hotel-de-draak/), gemaakt met `scripts/draak_blok.py`. De andere buurpanden zijn eenvoudige grijze blokken.
+
 Het FreeCAD-bestand in `model/` is de bron. Na een push leest GitHub het opnieuw in en werkt het de [pagina op de site](https://nelleke-3d-modelleke.github.io/oude-stadhuis/) bij, met de 3D-weergave. De beelden in `renders/` maak je zelf opnieuw met de [tooling](https://github.com/nelleke-3d-modelleke/tooling) (`scene`, daarna `render` of `renders`); FreeCAD en Blender zitten daarin. Let op: `bouw` maakt het model opnieuw uit de scripts en overschrijft wijzigingen die met de hand in FreeCAD zijn gedaan.
